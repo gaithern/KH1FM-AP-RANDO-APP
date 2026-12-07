@@ -411,6 +411,7 @@ def start_generation(game_id: int, caller_player_id: int, yaml_path: str) -> Non
 
     connection = mysql_tools.get_connection()
     mysql_tools.execute(connection, "DELETE FROM draft_candidates WHERE game_id = %s", args=(game_id,))
+    mysql_tools.execute(connection, "DELETE FROM draft_starting_items WHERE game_id = %s", args=(game_id,))
     mysql_tools.execute(
         connection,
         """UPDATE draft_games SET status = %s, seed_zip_path = %s, error_message = NULL,
@@ -420,13 +421,28 @@ def start_generation(game_id: int, caller_player_id: int, yaml_path: str) -> Non
     mysql_tools.close_connection(connection)
 
 
+def get_starting_items(game_id: int) -> list[dict]:
+    return mysql_tools.fetch_rows(
+        """SELECT item_name, category, quantity FROM draft_starting_items
+           WHERE game_id = %s ORDER BY category, item_name""",
+        args=(game_id,),
+    )
+
+
 def set_generation_result(game_id: int, server_password: str, seed_link: str, slot_name: str,
-                          candidates: list[tuple[str, str, int]]) -> None:
+                          candidates: list[tuple[str, str, int]],
+                          starting_items: list[tuple[str, str, int]]) -> None:
     connection = mysql_tools.get_connection()
     for item_name, category, quantity in candidates:
         mysql_tools.execute(
             connection,
             "INSERT INTO draft_candidates (game_id, item_name, category, quantity) VALUES (%s, %s, %s, %s)",
+            args=(game_id, item_name, category, quantity),
+        )
+    for item_name, category, quantity in starting_items:
+        mysql_tools.execute(
+            connection,
+            "INSERT INTO draft_starting_items (game_id, item_name, category, quantity) VALUES (%s, %s, %s, %s)",
             args=(game_id, item_name, category, quantity),
         )
     mysql_tools.execute(

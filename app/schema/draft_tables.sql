@@ -60,3 +60,12 @@ CREATE TABLE draft_candidates (
     PRIMARY KEY (game_id, item_name),
     FOREIGN KEY (game_id) REFERENCES draft_games(game_id)
 );
+
+CREATE TABLE draft_starting_items (
+    game_id    INT NOT NULL,
+    item_name  VARCHAR(255) NOT NULL,
+    category   VARCHAR(64) NOT NULL,
+    quantity   INT NOT NULL,
+    PRIMARY KEY (game_id, item_name),
+    FOREIGN KEY (game_id) REFERENCES draft_games(game_id)
+);

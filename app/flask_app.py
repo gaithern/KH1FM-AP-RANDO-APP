@@ -442,6 +442,7 @@ def draft_state(join_code):
         'is_host': is_host,
         'seats': public_seats,
         'candidates': draft_tools.get_candidates(game_id),
+        'starting_items': draft_tools.get_starting_items(game_id),
         'required_pool_size': draft_tools.total_items(game, len(seats)),
         'pool': pool,
         'grids': grids,
@@ -501,9 +502,10 @@ def run_draft_generate(game_id, game_folder, server_option_overrides):
         game = draft_tools.get_game(game_id)
         item_categories = game['item_categories'].split(',')
         candidates = draft_item_pool.seed_candidates(multiworld, item_categories)
+        starting_items = draft_item_pool.seed_starting_items(multiworld)
         seed_link = ap_tools.get_seed_link(generated_zip_path)
         ap_tools.remove_output(generated_zip_path)
-        draft_tools.set_generation_result(game_id, server_password, seed_link, slot_name, candidates)
+        draft_tools.set_generation_result(game_id, server_password, seed_link, slot_name, candidates, starting_items)
     except Exception as error:
         print(f'Error generating draft game {game_id}: {error}')
         draft_tools.set_generation_failed(game_id, str(error))
