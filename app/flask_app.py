@@ -314,6 +314,41 @@ def draft_start(join_code):
         return jsonify({'error': str(error)}), 400
 
 
+@app.route('/draft/<join_code>/order', methods=['POST'])
+def draft_order(join_code):
+    data = get_json_body()
+    player_id = register_and_get_draft_player_id(data)
+    if player_id is None:
+        return jsonify({'error': 'Not logged in'}), 401
+    game_id = draft_tools.resolve_join_code(join_code)
+    if game_id is None:
+        return jsonify({'error': 'No such draft game'}), 404
+    try:
+        seat_order = []
+        for seat_number in data['seat_order']:
+            seat_order.append(int(seat_number))
+        draft_tools.reorder_seats(game_id, player_id, seat_order)
+        return jsonify({'message': 'Player order updated'}), 200
+    except (ValueError, KeyError, TypeError) as error:
+        return jsonify({'error': str(error)}), 400
+
+
+@app.route('/draft/<join_code>/shuffle_order', methods=['POST'])
+def draft_shuffle_order(join_code):
+    data = get_json_body()
+    player_id = register_and_get_draft_player_id(data)
+    if player_id is None:
+        return jsonify({'error': 'Not logged in'}), 401
+    game_id = draft_tools.resolve_join_code(join_code)
+    if game_id is None:
+        return jsonify({'error': 'No such draft game'}), 404
+    try:
+        draft_tools.shuffle_seats(game_id, player_id)
+        return jsonify({'message': 'Player order shuffled'}), 200
+    except ValueError as error:
+        return jsonify({'error': str(error)}), 400
+
+
 @app.route('/draft/<join_code>/pick', methods=['POST'])
 def draft_pick(join_code):
     data = get_json_body()

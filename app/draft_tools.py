@@ -1,3 +1,4 @@
+import random
 import secrets
 from collections import Counter
 
@@ -17,6 +18,8 @@ STATUS_COMPLETE = "complete"
 STATUS_ERROR = "error"
 
 STATUSES_BEFORE_DRAFT_STARTS = (STATUS_LOBBY, STATUS_GENERATING, STATUS_POOL_SELECTION)
+
+SEAT_NUMBER_TEMPORARY_OFFSET = 1000
 
 MINIMUM_PLAYERS = 2
 GRID_DRAFT_PLAYERS = 2
@@ -147,6 +150,59 @@ def join_game(game_id: int, player_id: int) -> int:
         args=(game_id, seat_number, player_id),
     )
     return seat_number
+
+
+def raise_if_seat_order_cannot_change(game: dict | None, caller_player_id: int) -> None:
+    if game is None:
+        raise ValueError("No such draft game")
+    if game["created_by_player_id"] != caller_player_id:
+        raise ValueError("Only the host can change the player order")
+    if game["status"] not in STATUSES_BEFORE_DRAFT_STARTS:
+        raise ValueError("The player order can only be changed before the draft starts")
+
+
+def renumber_seats(game_id: int, seat_order: list[int]) -> None:
+    connection = mysql_tools.get_connection()
+    for old_seat_number in seat_order:
+        mysql_tools.execute(
+            connection,
+            "UPDATE draft_seats SET seat_number = %s WHERE game_id = %s AND seat_number = %s",
+            args=(old_seat_number + SEAT_NUMBER_TEMPORARY_OFFSET, game_id, old_seat_number),
+        )
+    new_seat_number = 0
+    for old_seat_number in seat_order:
+        new_seat_number = new_seat_number + 1
+        mysql_tools.execute(
+            connection,
+            "UPDATE draft_seats SET seat_number = %s WHERE game_id = %s AND seat_number = %s",
+            args=(new_seat_number, game_id, old_seat_number + SEAT_NUMBER_TEMPORARY_OFFSET),
+        )
+    mysql_tools.close_connection(connection)
+
+
+def reorder_seats(game_id: int, caller_player_id: int, seat_order: list[int]) -> None:
+    game = get_game(game_id)
+    raise_if_seat_order_cannot_change(game, caller_player_id)
+
+    current_seat_numbers = []
+    for seat in get_seats(game_id):
+        current_seat_numbers.append(seat["seat_number"])
+    if sorted(seat_order) != sorted(current_seat_numbers):
+        raise ValueError("The new order must list every seat exactly once")
+
+    renumber_seats(game_id, seat_order)
+
+
+def shuffle_seats(game_id: int, caller_player_id: int) -> None:
+    game = get_game(game_id)
+    raise_if_seat_order_cannot_change(game, caller_player_id)
+
+    seat_order = []
+    for seat in get_seats(game_id):
+        seat_order.append(seat["seat_number"])
+    random.shuffle(seat_order)
+
+    renumber_seats(game_id, seat_order)
 
 
 def get_candidates(game_id: int) -> list[dict]:
