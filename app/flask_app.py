@@ -422,9 +422,11 @@ def draft_state(join_code):
 
     your_turn = False
     room_link = None
+    your_seat_number = None
     if my_seat is not None:
         your_turn = on_the_clock_seat == my_seat['seat_number']
         room_link = my_seat['room_link']
+        your_seat_number = my_seat['seat_number']
 
     is_host = player_id is not None and player_id == game['created_by_player_id']
 
@@ -450,6 +452,7 @@ def draft_state(join_code):
         'picks': picks,
         'on_the_clock_seat': on_the_clock_seat,
         'your_turn': your_turn,
+        'your_seat_number': your_seat_number,
         'room_link': room_link,
         'error_message': game['error_message'],
     }), 200
