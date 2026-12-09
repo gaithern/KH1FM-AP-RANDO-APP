@@ -16,6 +16,14 @@ RELEASE_CHOICES = [
     {'value': 'disabled', 'text': 'Disabled'},
 ]
 
+COLLECT_CHOICES = [
+    {'value': 'auto', 'text': 'Automatic on goal'},
+    {'value': 'auto-enabled', 'text': 'Automatic on goal, manual any time'},
+    {'value': 'enabled', 'text': 'Manual any time'},
+    {'value': 'goal', 'text': 'Manual after goal'},
+    {'value': 'disabled', 'text': 'Disabled'},
+]
+
 ITEM_CHEAT_CHOICES = [
     {'value': 'disabled', 'text': 'Disabled'},
     {'value': 'enabled', 'text': 'Enabled'},
@@ -164,6 +172,13 @@ def get_server_options_schema():
             'Release gives you every item still sitting in locations you haven\'t checked yet.',
             RELEASE_CHOICES,
             str(host_server_options.release_mode),
+        ),
+        make_select_setting(
+            'collect_mode',
+            'Collect Mode',
+            'Collect gives you every item of yours still sitting in other players\' worlds.',
+            COLLECT_CHOICES,
+            str(host_server_options.collect_mode),
         ),
         make_select_setting(
             'item_cheat',
